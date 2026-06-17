@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion des Contacts</title>
+<style>
+  :root {
+    --bg: #15181c;
+    --bg-card: #1e2227;
+    --bg-input: #242931;
+    --border: #2c313a;
+    --text: #e8eaed;
+    --text-dim: #9aa3ad;
+    --text-faint: #5c6470;
+    --accent: #ff7900;
+    --accent-dim: #c2620045;
+    --danger: #ff5d5d;
+    --danger-dim: #ff5d5d22;
+    --ok: #3ddc84;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(circle at 15% 0%, #ff790012 0%, transparent 45%);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    padding: 32px 24px 60px;
+  }
+
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  header { margin-bottom: 26px; }
+
+  .brand { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .mark { width: 9px; height: 9px; border-radius: 2px; background: var(--accent); }
+  h1 {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    text-transform: uppercase;
+  }
+  .subtitle {
+    color: var(--text-faint);
+    font-size: 12.5px;
+    font-family: "Courier New", monospace;
+    margin-left: 21px;
+  }
+
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 22px;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    font-family: "Courier New", monospace;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 12px;
+    color: var(--text-faint);
+    font-family: "Courier New", monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  input {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 13px;
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s ease;
+    font-family: inherit;
+  }
+  input::placeholder { color: var(--text-faint); }
+  input:focus { border-color: var(--accent); }
+  input.invalid { border-color: var(--danger); }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    border: none;
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s ease, transform .1s ease;
+    font-family: inherit;
+  }
+  button:active { transform: scale(0.97); }
+
+  .btn-primary { background: var(--accent); color: #1a1303; }
+  .btn-primary:hover { opacity: 0.88; }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--text-faint); }
+
+  .btn-danger {
+    background: var(--danger-dim);
+    color: var(--danger);
+    border: 1px solid #ff5d5d33;
+  }
+  .btn-danger:hover { background: #ff5d5d33; }
+
+  .hint {
+    font-size: 12px;
+    color: var(--text-faint);
+    margin-top: 4px;
+    min-height: 16px;
+  }
+  .hint.error { color: var(--danger); }
+
+  .list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+
+  .count-badge {
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+
+  .search-input {
+    width: 100%;
+    margin-bottom: 16px;
+  }
+
+  .contact-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    animation: rise .25s ease backwards;
+    transition: border-color .15s ease;
+  }
+  .contact-card:hover { border-color: #3a4049; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .contact-card.editing { border-color: var(--accent); background: var(--accent-dim); }
+
+  .c-info { min-width: 0; flex: 1; }
+  .c-name { font-weight: 700; font-size: 15px; letter-spacing: -0.2px; }
+  .c-site {
+    display: inline-block;
+    font-family: "Courier New", monospace;
+    font-size: 10.5px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-top: 2px;
+  }
+  .c-details {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    font-family: "Courier New", monospace;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .c-details span { word-break: break-word; }
+  .c-details b { color: var(--text-faint); font-weight: 400; margin-right: 6px; }
+
+  .c-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .icon-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--text-faint); }
+  .icon-btn.danger:hover { color: var(--danger); border-color: #ff5d5d55; }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-faint);
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg-card);
+    border: 1px solid var(--ok);
+    color: var(--ok);
+    padding: 11px 20px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    font-family: "Courier New", monospace;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 560px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .contact-card { flex-direction: column; align-items: stretch; }
+    .c-actions { justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="mark"></span>
+      <h1>Gestion des Contacts</h1>
+    </div>
+    <div class="subtitle">enregistrement local · supervision réseau</div>
+  </header>
+
+  <div class="panel">
+    <div class="panel-title" id="form-title">Nouveau contact</div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="f-nom">Nom</label>
+        <input type="text" id="f-nom" placeholder="Ex. Adou Eric">
+      </div>
+      <div class="field">
+        <label for="f-contact">Contact (téléphone)</label>
+        <input type="text" id="f-contact" placeholder="Ex. 07 00 00 00 00">
+      </div>
+      <div class="field">
+        <label for="f-mail">Mail</label>
+        <input type="email" id="f-mail" placeholder="Ex. nom@orange.ci">
+      </div>
+      <div class="field">
+        <label for="f-site">Nom du site</label>
+        <input type="text" id="f-site" placeholder="Ex. N'Douci">
+      </div>
+    </div>
+    <div class="hint" id="form-hint"></div>
+    <div class="actions">
+      <button class="btn-primary" id="btn-add">Ajouter un contact</button>
+      <button class="btn-secondary" id="btn-save" style="display:none;">Sauvegarder les modifications</button>
+      <button class="btn-secondary" id="btn-cancel" style="display:none;">Annuler</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="list-head">
+      <div class="panel-title" style="margin-bottom:0;">Contacts enregistrés</div>
+      <div class="count-badge" id="count">0 contact</div>
+    </div>
+    <input type="text" id="f-search" class="search-input" placeholder="Rechercher par nom ou par site…">
+    <div id="list"></div>
+    <div class="empty" id="empty" style="display:none;">Aucun contact enregistré pour l'instant.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'contacts_supervision_v1';
+  let contacts = [];
+  let editingId = null;
+
+  const els = {
+    nom: document.getElementById('f-nom'),
+    contact: document.getElementById('f-contact'),
+    mail: document.getElementById('f-mail'),
+    site: document.getElementById('f-site'),
+    hint: document.getElementById('form-hint'),
+    btnAdd: document.getElementById('btn-add'),
+    btnSave: document.getElementById('btn-save'),
+    btnCancel: document.getElementById('btn-cancel'),
+    formTitle: document.getElementById('form-title'),
+    list: document.getElementById('list'),
+    empty: document.getElementById('empty'),
+    count: document.getElementById('count'),
+    search: document.getElementById('f-search'),
+    toast: document.getElementById('toast'),
+  };
+
+  function loadContacts() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      contacts = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      contacts = [];
+    }
+  }
+
+  function persistContacts() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(contacts));
+  }
+
+  function showToast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('show');
+    setTimeout(() => els.toast.classList.remove('show'), 1800);
+  }
+
+  function clearForm() {
+    els.nom.value = '';
+    els.contact.value = '';
+    els.mail.value = '';
+    els.site.value = '';
+    [els.nom, els.contact, els.mail, els.site].forEach(i => i.classList.remove('invalid'));
+    els.hint.textContent = '';
+    els.hint.classList.remove('error');
+  }
+
+  function validate() {
+    const fields = [els.nom, els.contact, els.mail, els.site];
+    let firstEmpty = null;
+    fields.forEach(f => {
+      const empty = f.value.trim() === '';
+      f.classList.toggle('invalid', empty);
+      if (empty && !firstEmpty) firstEmpty = f;
+    });
+    if (firstEmpty) {
+      els.hint.textContent = 'Merci de remplir tous les champs.';
+      els.hint.classList.add('error');
+      firstEmpty.focus();
+      return false;
+    }
+    els.hint.textContent = '';
+    els.hint.classList.remove('error');
+    return true;
+  }
+
+  function enterEditMode(id) {
+    const c = contacts.find(x => x.id === id);
+    if (!c) return;
+    editingId = id;
+    els.nom.value = c.nom;
+    els.contact.value = c.contact;
+    els.mail.value = c.mail;
+    els.site.value = c.site;
+    els.formTitle.textContent = 'Modifier le contact';
+    els.btnAdd.style.display = 'none';
+    els.btnSave.style.display = 'inline-block';
+    els.btnCancel.style.display = 'inline-block';
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function exitEditMode() {
+    editingId = null;
+    els.formTitle.textContent = 'Nouveau contact';
+    els.btnAdd.style.display = 'inline-block';
+    els.btnSave.style.display = 'none';
+    els.btnCancel.style.display = 'none';
+    clearForm();
+    render();
+  }
+
+  function addContact() {
+    if (!validate()) return;
+    const newContact = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      nom: els.nom.value.trim(),
+      contact: els.contact.value.trim(),
+      mail: els.mail.value.trim(),
+      site: els.site.value.trim(),
+    };
+    contacts.push(newContact);
+    persistContacts();
+    clearForm();
+    render();
+    showToast('Contact ajouté');
+  }
+
+  function saveEdit() {
+    if (!validate()) return;
+    const c = contacts.find(x => x.id === editingId);
+    if (!c) return;
+    c.nom = els.nom.value.trim();
+    c.contact = els.contact.value.trim();
+    c.mail = els.mail.value.trim();
+    c.site = els.site.value.trim();
+    persistContacts();
+    showToast('Contact modifié');
+    exitEditMode();
+  }
+
+  function deleteContact(id) {
+    const c = contacts.find(x => x.id === id);
+    if (!c) return;
+    if (!confirm(`Supprimer le contact "${c.nom}" ?`)) return;
+    contacts = contacts.filter(x => x.id !== id);
+    persistContacts();
+    if (editingId === id) exitEditMode();
+    render();
+    showToast('Contact supprimé');
+  }
+
+  function getFilteredContacts() {
+    const q = els.search.value.trim().toLowerCase();
+    if (!q) return contacts;
+    return contacts.filter(c =>
+      c.nom.toLowerCase().includes(q) || c.site.toLowerCase().includes(q)
+    );
+  }
+
+  function render() {
+    els.list.innerHTML = '';
+    const visible = getFilteredContacts();
+    els.count.textContent = contacts.length + (contacts.length === 1 ? ' contact' : ' contacts');
+    els.empty.style.display = contacts.length === 0 ? 'block' : 'none';
+    els.empty.textContent = contacts.length === 0
+      ? 'Aucun contact enregistré pour l\'instant.'
+      : 'Aucun contact ne correspond à cette recherche.';
+    els.empty.style.display = visible.length === 0 ? 'block' : 'none';
+
+    visible.forEach((c, i) => {
+      const card = document.createElement('div');
+      card.className = 'contact-card' + (c.id === editingId ? ' editing' : '');
+      card.style.animationDelay = (i * 0.02) + 's';
+      card.innerHTML = `
+        <div class="c-info">
+          <div class="c-name">${escapeHtml(c.nom)}</div>
+          <div class="c-site">${escapeHtml(c.site)}</div>
+          <div class="c-details">
+            <span><b>Contact :</b>${escapeHtml(c.contact)}</span>
+            <span><b>Mail :</b>${escapeHtml(c.mail)}</span>
+          </div>
+        </div>
+        <div class="c-actions">
+          <button class="icon-btn" title="Modifier" data-action="edit" data-id="${c.id}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="icon-btn danger" title="Supprimer" data-action="delete" data-id="${c.id}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </div>
+      `;
+      els.list.appendChild(card);
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  els.list.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    if (btn.dataset.action === 'edit') enterEditMode(id);
+    if (btn.dataset.action === 'delete') deleteContact(id);
+  });
+
+  els.btnAdd.addEventListener('click', addContact);
+  els.btnSave.addEventListener('click', saveEdit);
+  els.btnCancel.addEventListener('click', exitEditMode);
+  els.search.addEventListener('input', render);
+
+  loadContacts();
+  render();
+</script>
+
+</body>
+</html>
